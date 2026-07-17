@@ -180,10 +180,15 @@ static struct last_key_state cached_state = {.usage_page = 0, .keycode = 0, .mod
 static struct last_key_state last_key_status_get_state(const zmk_event_t *eh) {
     const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
     if (ev != NULL && ev->state) {
+        // explicit_modifiers is only set when the pressed key IS itself a
+        // modifier (e.g. tapping LShift directly); implicit_modifiers is
+        // set when a non-modifier key has one bundled in, like &kp EXCL
+        // (shift+1 packed together) -- shifted_digit_to_text() needs the
+        // latter, so both are OR'd in here.
         cached_state = (struct last_key_state){
             .usage_page = ev->usage_page,
             .keycode = ev->keycode,
-            .modifiers = ev->explicit_modifiers,
+            .modifiers = ev->explicit_modifiers | ev->implicit_modifiers,
         };
     }
     return cached_state;
