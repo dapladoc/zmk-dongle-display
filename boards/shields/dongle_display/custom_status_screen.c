@@ -86,17 +86,6 @@ lv_obj_t *zmk_display_status_screen() {
     lv_obj_align_to(zmk_widget_wpm_status_obj(&wpm_status_widget), zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_OUT_RIGHT_MID, 7, 0);
 #endif
 
-#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_KEYSTROKE_COUNT)
-    zmk_widget_keystroke_count_status_init(&keystroke_count_status_widget, screen);
-#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_WPM)
-    lv_obj_align_to(zmk_widget_keystroke_count_status_obj(&keystroke_count_status_widget),
-                    zmk_widget_wpm_status_obj(&wpm_status_widget), LV_ALIGN_OUT_RIGHT_MID, 7, 0);
-#else
-    lv_obj_align_to(zmk_widget_keystroke_count_status_obj(&keystroke_count_status_widget),
-                    zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_OUT_RIGHT_MID, 7, 0);
-#endif
-#endif
-
 #if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_BONGO_CAT)
     zmk_widget_bongo_cat_init(&bongo_cat_widget, screen);
     lv_obj_align(zmk_widget_bongo_cat_obj(&bongo_cat_widget), LV_ALIGN_BOTTOM_RIGHT, 0, -7);
@@ -140,9 +129,9 @@ lv_obj_t *zmk_display_status_screen() {
                     zmk_widget_last_key_status_obj(&last_key_status_widget), LV_ALIGN_OUT_BOTTOM_LEFT, 0, 4);
 #endif
 
-#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_BUILD_INFO) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_ACTIVITY) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAST_KEY)
-    zmk_widget_build_info_status_init(&build_info_status_widget, screen);
-    lv_obj_align_to(zmk_widget_build_info_status_obj(&build_info_status_widget),
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_KEYSTROKE_COUNT) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_ACTIVITY)
+    zmk_widget_keystroke_count_status_init(&keystroke_count_status_widget, screen);
+    lv_obj_align_to(zmk_widget_keystroke_count_status_obj(&keystroke_count_status_widget),
                     zmk_widget_activity_status_obj(&activity_status_widget), LV_ALIGN_OUT_RIGHT_MID, 8, 0);
 #endif
 

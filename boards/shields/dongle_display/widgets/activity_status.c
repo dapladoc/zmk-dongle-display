@@ -22,16 +22,18 @@ struct activity_state {
     enum zmk_activity_state state;
 };
 
+// Single-letter, not "Active"/"Idle"/"Sleep" -- the full words ate too much
+// of a very tight 128px-wide screen.
 static void set_activity_status(lv_obj_t *label, struct activity_state state) {
     switch (state.state) {
     case ZMK_ACTIVITY_ACTIVE:
-        lv_label_set_text(label, "Active");
+        lv_label_set_text(label, "A");
         break;
     case ZMK_ACTIVITY_IDLE:
-        lv_label_set_text(label, "Idle");
+        lv_label_set_text(label, "I");
         break;
     case ZMK_ACTIVITY_SLEEP:
-        lv_label_set_text(label, "Sleep");
+        lv_label_set_text(label, "S");
         break;
     default:
         lv_label_set_text(label, "?");
@@ -56,7 +58,7 @@ ZMK_SUBSCRIPTION(widget_activity_status, zmk_activity_state_changed);
 
 int zmk_widget_activity_status_init(struct zmk_widget_activity_status *widget, lv_obj_t *parent) {
     widget->obj = lv_label_create(parent);
-    lv_label_set_text(widget->obj, "Active");
+    lv_label_set_text(widget->obj, "A");
 
     sys_slist_append(&widgets, &widget->node);
 
