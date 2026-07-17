@@ -58,6 +58,22 @@ config ZMK_DONGLE_DISPLAY_WPM_DISABLED_LAYERS
     string "Layers in which the widget is disabled, comma separated"
     default ""
 
+config ZMK_DONGLE_DISPLAY_LAST_KEY
+    bool "Display the last pressed key widget"
+    default y
+
+config ZMK_DONGLE_DISPLAY_KEYSTROKE_COUNT
+    bool "Display the session keystroke count widget"
+    default y
+
+config ZMK_DONGLE_DISPLAY_ACTIVITY
+    bool "Display the activity/idle state widget"
+    default y
+
+config ZMK_DONGLE_DISPLAY_BUILD_INFO
+    bool "Display the build date/time widget"
+    default y
+
 choice ZMK_DISPLAY_WORK_QUEUE
     default ZMK_DISPLAY_WORK_QUEUE_DEDICATED
 endchoice

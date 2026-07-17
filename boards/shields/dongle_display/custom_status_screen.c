@@ -12,6 +12,10 @@
 #include "widgets/output_status.h"
 #include "widgets/hid_indicators.h"
 #include "widgets/wpm_status.h"
+#include "widgets/last_key_status.h"
+#include "widgets/keystroke_count_status.h"
+#include "widgets/activity_status.h"
+#include "widgets/build_info_status.h"
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -40,6 +44,22 @@ static struct zmk_widget_bongo_cat bongo_cat_widget;
 
 #if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_WPM)
 static struct zmk_widget_wpm_status wpm_status_widget;
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAST_KEY)
+static struct zmk_widget_last_key_status last_key_status_widget;
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_KEYSTROKE_COUNT)
+static struct zmk_widget_keystroke_count_status keystroke_count_status_widget;
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_ACTIVITY)
+static struct zmk_widget_activity_status activity_status_widget;
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_BUILD_INFO)
+static struct zmk_widget_build_info_status build_info_status_widget;
 #endif
 
 lv_style_t global_style;
@@ -92,6 +112,33 @@ lv_obj_t *zmk_display_status_screen() {
 #if IS_ENABLED(CONFIG_ZMK_BATTERY)
     zmk_widget_dongle_battery_status_init(&dongle_battery_status_widget, screen);
     lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_TOP_RIGHT, 0, 0);
+#endif
+
+    // Middle band (between the top row: profile/battery, and the bottom
+    // row: modifiers/bongo cat/layer name) is otherwise empty -- a 2x2
+    // grid of small status labels fits comfortably there.
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAST_KEY)
+    zmk_widget_last_key_status_init(&last_key_status_widget, screen);
+    lv_obj_align_to(zmk_widget_last_key_status_obj(&last_key_status_widget),
+                    zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_OUT_BOTTOM_LEFT, 0, 4);
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_KEYSTROKE_COUNT) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAST_KEY)
+    zmk_widget_keystroke_count_status_init(&keystroke_count_status_widget, screen);
+    lv_obj_align_to(zmk_widget_keystroke_count_status_obj(&keystroke_count_status_widget),
+                    zmk_widget_last_key_status_obj(&last_key_status_widget), LV_ALIGN_OUT_RIGHT_MID, 8, 0);
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_ACTIVITY) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAST_KEY)
+    zmk_widget_activity_status_init(&activity_status_widget, screen);
+    lv_obj_align_to(zmk_widget_activity_status_obj(&activity_status_widget),
+                    zmk_widget_last_key_status_obj(&last_key_status_widget), LV_ALIGN_OUT_BOTTOM_LEFT, 0, 4);
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_BUILD_INFO) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_ACTIVITY) && IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAST_KEY)
+    zmk_widget_build_info_status_init(&build_info_status_widget, screen);
+    lv_obj_align_to(zmk_widget_build_info_status_obj(&build_info_status_widget),
+                    zmk_widget_activity_status_obj(&activity_status_widget), LV_ALIGN_OUT_RIGHT_MID, 8, 0);
 #endif
 
     return screen;
