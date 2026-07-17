@@ -40,5 +40,19 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM AND ((NOT CONF
     endif()
     if (CONFIG_ZMK_DONGLE_DISPLAY_BUILD_INFO)
         zephyr_library_sources(widgets/build_info_status.c)
+        # Short commit hash of the keymap config repo (ZMK_CONFIG), not a
+        # build timestamp -- lets you tell at a glance which commit is
+        # actually flashed instead of just "was this rebuilt at some point".
+        execute_process(
+            COMMAND git -C ${ZMK_CONFIG} rev-parse --short HEAD
+            OUTPUT_VARIABLE ZMK_CONFIG_GIT_HASH
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            RESULT_VARIABLE ZMK_CONFIG_GIT_HASH_RESULT
+        )
+        if (NOT ZMK_CONFIG_GIT_HASH_RESULT EQUAL 0)
+            set(ZMK_CONFIG_GIT_HASH "unknown")
+        endif()
+        set_source_files_properties(widgets/build_info_status.c PROPERTIES
+            COMPILE_DEFINITIONS "ZMK_CONFIG_GIT_HASH=\"${ZMK_CONFIG_GIT_HASH}\"")
     endif()
 endif()

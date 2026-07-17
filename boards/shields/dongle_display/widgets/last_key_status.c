@@ -14,6 +14,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/keycode_state_changed.h>
 #include <dt-bindings/zmk/hid_usage.h>
 #include <dt-bindings/zmk/hid_usage_pages.h>
+#include <dt-bindings/zmk/modifiers.h>
 
 #include "last_key_status.h"
 
@@ -22,6 +23,7 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 struct last_key_state {
     uint16_t usage_page;
     uint32_t keycode;
+    uint8_t modifiers;
 };
 
 // Maps the HID keyboard/keypad usage IDs actually reachable from this
@@ -116,12 +118,41 @@ static const char *keycode_to_text(uint32_t keycode) {
     }
 }
 
+// Digit row keycodes don't have their own HID usage IDs for the shifted
+// symbol -- &kp EXCL etc. is really "shift + 1" on the wire, same raw
+// keycode as the digit. Without checking the modifier bits, the widget
+// would always show "1" and never "!". Only the digit row needs this:
+// every other shifted symbol used in this keymap already has its own
+// distinct keycode (e.g. LT/GT are their own usage IDs, not comma/period
+// with shift).
+static const char *shifted_digit_to_text(uint32_t keycode) {
+    switch (keycode) {
+    case HID_USAGE_KEY_KEYBOARD_1_AND_EXCLAMATION: return "!";
+    case HID_USAGE_KEY_KEYBOARD_2_AND_AT: return "@";
+    case HID_USAGE_KEY_KEYBOARD_3_AND_HASH: return "#";
+    case HID_USAGE_KEY_KEYBOARD_4_AND_DOLLAR: return "$";
+    case HID_USAGE_KEY_KEYBOARD_5_AND_PERCENT: return "%";
+    case HID_USAGE_KEY_KEYBOARD_6_AND_CARET: return "^";
+    case HID_USAGE_KEY_KEYBOARD_7_AND_AMPERSAND: return "&";
+    case HID_USAGE_KEY_KEYBOARD_8_AND_ASTERISK: return "*";
+    case HID_USAGE_KEY_KEYBOARD_9_AND_LEFT_PARENTHESIS: return "(";
+    case HID_USAGE_KEY_KEYBOARD_0_AND_RIGHT_PARENTHESIS: return ")";
+    default: return NULL;
+    }
+}
+
 static void set_last_key(lv_obj_t *label, struct last_key_state state) {
     if (state.usage_page != HID_USAGE_KEY) {
         return;
     }
 
-    const char *text = keycode_to_text(state.keycode);
+    const char *text = NULL;
+    if (state.modifiers & (MOD_LSFT | MOD_RSFT)) {
+        text = shifted_digit_to_text(state.keycode);
+    }
+    if (text == NULL) {
+        text = keycode_to_text(state.keycode);
+    }
     if (text != NULL) {
         lv_label_set_text(label, text);
     } else {
@@ -134,14 +165,28 @@ static void last_key_status_update_cb(struct last_key_state state) {
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_last_key(widget->obj, state); }
 }
 
+// ZMK_DISPLAY_WIDGET_LISTENER coalesces rapid events: if a press and its
+// release both fire before the display thread gets around to processing
+// the (single, deferred) pending update, only the LAST get_state() result
+// before that processing actually gets rendered. A fast tap's release
+// event follows its press by only a few ms, so returning a "blank"
+// sentinel on release (as this used to do) meant taps almost always lost
+// that race and never displayed -- only holds (whose release comes much
+// later) reliably won it. Fix: cache the last real press here and just
+// keep re-returning it on release, so a release is a no-op instead of a
+// value that can clobber the still-pending press.
+static struct last_key_state cached_state = {.usage_page = 0, .keycode = 0, .modifiers = 0};
+
 static struct last_key_state last_key_status_get_state(const zmk_event_t *eh) {
     const struct zmk_keycode_state_changed *ev = as_zmk_keycode_state_changed(eh);
-    if (ev == NULL || !ev->state) {
-        // Ignore key-up events and anything not actually a keycode change;
-        // only report on press.
-        return (struct last_key_state){.usage_page = 0, .keycode = 0};
+    if (ev != NULL && ev->state) {
+        cached_state = (struct last_key_state){
+            .usage_page = ev->usage_page,
+            .keycode = ev->keycode,
+            .modifiers = ev->explicit_modifiers,
+        };
     }
-    return (struct last_key_state){.usage_page = ev->usage_page, .keycode = ev->keycode};
+    return cached_state;
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_last_key_status, struct last_key_state,
@@ -151,6 +196,13 @@ ZMK_SUBSCRIPTION(widget_last_key_status, zmk_keycode_state_changed);
 
 int zmk_widget_last_key_status_init(struct zmk_widget_last_key_status *widget, lv_obj_t *parent) {
     widget->obj = lv_label_create(parent);
+    // Fixed width + clip: neighboring widgets are positioned relative to
+    // this one's edge only once, at init time (against the narrow "-"
+    // placeholder) -- without a cap, later text like "RShift" grows past
+    // that snapshot and overlaps whatever's next to it instead of pushing
+    // it aside.
+    lv_obj_set_width(widget->obj, 48);
+    lv_label_set_long_mode(widget->obj, LV_LABEL_LONG_CLIP);
     lv_label_set_text(widget->obj, "-");
 
     sys_slist_append(&widgets, &widget->node);
